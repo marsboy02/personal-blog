@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 import {
   Sun,
   Moon,
-  Search,
-  Github,
-  Linkedin,
   Menu,
   ChevronDown,
+  Github,
+  Linkedin,
+  Languages,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { Locale } from "@/lib/i18n";
@@ -21,16 +21,15 @@ interface NavigationProps {
 
 const categories = [
   { name: "All", slug: "", isPage: false },
-  { name: "Frontend", slug: "frontend", isPage: false },
-  { name: "DevOps", slug: "devops", isPage: false },
-  { name: "Diary", slug: "diary", isPage: false },
+  { name: "Tech", slug: "tech", isPage: false },
+  { name: "Retrospect", slug: "retrospect", isPage: false },
   { name: "About", slug: "about", isPage: true },
 ];
 
 const languages = [
-  { code: "en", name: "English", symbol: "A" },
-  { code: "ko", name: "한국어", symbol: "가" },
-  { code: "ja", name: "日本語", symbol: "あ" },
+  { code: "en", name: "English" },
+  { code: "ko", name: "한국어" },
+  { code: "ja", name: "日本語" },
 ];
 
 export function Navigation({ locale }: NavigationProps) {
@@ -64,7 +63,7 @@ export function Navigation({ locale }: NavigationProps) {
   return (
     <nav className="sticky top-0 z-50 backdrop-blur-md bg-background/80 border-b border-border">
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
+        <div className="relative flex items-center h-16">
           {/* Left: Categories */}
           <div className="flex items-center space-x-8">
             <Link href={`/${locale}`} className="font-bold text-lg">
@@ -105,13 +104,14 @@ export function Navigation({ locale }: NavigationProps) {
             </button>
           </div>
 
-          {/* Center: Language Dropdown */}
-          <div className="relative language-dropdown">
+          {/* Center: Language Dropdown - Absolutely Centered */}
+          <div className="absolute left-1/2 transform -translate-x-1/2 language-dropdown">
             <button
               onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}
-              className="flex items-center space-x-2 px-3 py-2 text-sm rounded-lg transition-colors hover:bg-muted"
+              className="flex items-center space-x-2 px-4 py-2 text-sm rounded-lg border border-border bg-card transition-colors hover:bg-muted"
             >
-              <span>{currentLanguage?.symbol} {currentLanguage?.name}</span>
+              <Languages size={16} />
+              <span>{currentLanguage?.name}</span>
               <ChevronDown
                 size={16}
                 className={`transition-transform ${
@@ -127,13 +127,12 @@ export function Navigation({ locale }: NavigationProps) {
                     key={lang.code}
                     href={pathname.replace(`/${locale}`, `/${lang.code}`)}
                     onClick={() => setIsLanguageDropdownOpen(false)}
-                    className={`flex items-center space-x-3 px-4 py-2 text-sm transition-colors hover:bg-muted ${
+                    className={`flex items-center px-4 py-2 text-sm transition-colors hover:bg-muted ${
                       locale === lang.code
                         ? "text-primary font-medium"
                         : "text-muted-foreground"
                     }`}
                   >
-                    <span>{lang.symbol}</span>
                     <span>{lang.name}</span>
                   </Link>
                 ))}
@@ -141,17 +140,10 @@ export function Navigation({ locale }: NavigationProps) {
             )}
           </div>
 
-          {/* Right: Theme toggle, Social links, Search */}
-          <div className="flex items-center space-x-4">
-            <Link
-              href={`/${locale}/search`}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Search size={20} />
-            </Link>
-
+          {/* Right: Social links and Theme toggle */}
+          <div className="ml-auto flex items-center space-x-4">
             <a
-              href="https://github.com"
+              href="https://github.com/marsboy02"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground transition-colors"
@@ -160,7 +152,7 @@ export function Navigation({ locale }: NavigationProps) {
             </a>
 
             <a
-              href="https://linkedin.com"
+              href="https://linkedin.com/in/marsboy02"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground transition-colors"
@@ -217,13 +209,12 @@ export function Navigation({ locale }: NavigationProps) {
                       key={lang.code}
                       href={pathname.replace(`/${locale}`, `/${lang.code}`)}
                       onClick={() => setIsMenuOpen(false)}
-                      className={`flex items-center space-x-3 px-2 py-2 text-sm rounded transition-colors hover:bg-muted ${
+                      className={`flex items-center px-2 py-2 text-sm rounded transition-colors hover:bg-muted ${
                         locale === lang.code
                           ? "text-primary font-medium bg-primary/10"
                           : "text-muted-foreground"
                       }`}
                     >
-                      <span>{lang.symbol}</span>
                       <span>{lang.name}</span>
                     </Link>
                   ))}
