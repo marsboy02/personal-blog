@@ -1,0 +1,221 @@
+---
+title: "Next.js로 다국어 블로그 만들기"
+slug: nextjs-multilingual-blog
+date: 2025-08-16
+desc: Next.js App Router와 MDX를 사용하여 다국어를 지원하는 기술 블로그를 구축하는 방법을 알아봅니다.
+thumbnail: /images/nextjs-blog.jpg
+category: frontend
+tags: [nextjs, react, typescript, mdx, i18n]
+lang: ko
+draft: false
+readingTime: 8
+---
+
+# Next.js로 다국어 블로그 만들기
+
+현대 웹 개발에서 다국어 지원은 필수적인 요소가 되었습니다. 이번 포스트에서는 Next.js App Router와 MDX를 활용하여 다국어를 지원하는 기술 블로그를 구축하는 방법을 단계별로 알아보겠습니다.
+
+## 왜 Next.js인가?
+
+Next.js는 React 기반의 풀스택 프레임워크로, 다음과 같은 장점들을 제공합니다:
+
+- **정적 생성(SSG)과 서버 사이드 렌더링(SSR)** 지원
+- **App Router**를 통한 직관적인 라우팅
+- **Built-in 최적화** (이미지, 폰트, 번들링)
+- **API Routes**를 통한 백엔드 기능
+
+## 프로젝트 구조
+
+```
+src/
+├── app/
+│   ├── [locale]/
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   ├── posts/[slug]/page.tsx
+│   │   ├── about/page.tsx
+│   │   └── search/page.tsx
+│   ├── api/
+│   │   ├── posts/route.ts
+│   │   └── og/route.tsx
+│   └── globals.css
+├── components/
+│   ├── Navigation.tsx
+│   ├── PostList.tsx
+│   └── TableOfContents.tsx
+├── lib/
+│   ├── i18n.ts
+│   ├── posts.ts
+│   └── types.ts
+└── posts/
+    ├── hello-world-ko.mdx
+    ├── hello-world-en.mdx
+    └── hello-world-ja.mdx
+```
+
+## 핵심 기술 스택
+
+### 1. MDX 처리
+
+```typescript
+// lib/posts.ts
+import matter from 'gray-matter';
+import readingTime from 'reading-time';
+
+export async function getAllPosts(locale: Locale): Promise<Post[]> {
+  const files = fs.readdirSync(postsDirectory);
+  const posts = files
+    .filter(file => file.endsWith('.mdx'))
+    .map(file => {
+      const fileContents = fs.readFileSync(path.join(postsDirectory, file), 'utf8');
+      const { data, content } = matter(fileContents);
+      
+      // 언어 필터링
+      if (data.lang !== locale || data.draft) {
+        return null;
+      }
+      
+      return {
+        ...data,
+        content,
+        readingTime: Math.ceil(readingTime(content).minutes),
+      } as Post;
+    })
+    .filter(Boolean);
+    
+  return posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+```
+
+### 2. 다국어 라우팅
+
+```typescript
+// app/[locale]/layout.tsx
+export function generateStaticParams() {
+  return [
+    { locale: 'en' },
+    { locale: 'ko' },
+    { locale: 'ja' },
+  ];
+}
+
+export default function LocaleLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: { locale: string };
+}) {
+  if (!isValidLocale(params.locale)) {
+    notFound();
+  }
+  
+  return (
+    <html lang={params.locale}>
+      <body>
+        <Navigation locale={params.locale} />
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+### 3. 검색 기능
+
+```typescript
+// 클라이언트 사이드 검색
+const filteredPosts = useMemo(() => {
+  if (!query.trim()) return [];
+  
+  const searchTerm = query.toLowerCase();
+  return posts.filter(post => 
+    post.title.toLowerCase().includes(searchTerm) ||
+    post.desc.toLowerCase().includes(searchTerm) ||
+    post.tags.some(tag => tag.toLowerCase().includes(searchTerm))
+  );
+}, [posts, query]);
+```
+
+## 성능 최적화
+
+### 이미지 최적화
+
+Next.js Image 컴포넌트를 사용하여 자동 최적화:
+
+```tsx
+<Image
+  src={post.thumbnail}
+  alt={post.title}
+  width={256}
+  height={144}
+  className="w-full h-36 object-cover rounded-lg"
+  priority={index < 2} // 첫 2개 이미지만 우선 로드
+/>
+```
+
+### 코드 분할
+
+동적 임포트를 통한 컴포넌트 지연 로딩:
+
+```tsx
+const Comments = dynamic(() => import('@/components/Comments'), {
+  loading: () => <div>Loading comments...</div>,
+});
+```
+
+## SEO 최적화
+
+### Open Graph 이미지
+
+자동 생성되는 OG 이미지:
+
+```typescript
+// api/og/route.tsx
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const title = searchParams.get('title');
+  
+  return new ImageResponse(
+    (
+      <div style={{ /* 스타일링 */ }}>
+        <h1>{title}</h1>
+      </div>
+    ),
+    { width: 1200, height: 630 }
+  );
+}
+```
+
+### 메타데이터
+
+```typescript
+export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
+  const post = await getPostBySlug(params.slug, params.locale);
+  
+  return {
+    title: post.title,
+    description: post.desc,
+    openGraph: {
+      title: post.title,
+      description: post.desc,
+      images: [`/api/og?title=${encodeURIComponent(post.title)}`],
+    },
+  };
+}
+```
+
+## 다음 단계
+
+이제 기본적인 블로그 구조가 완성되었습니다. 다음 포스트에서는 다음과 같은 고급 기능들을 다뤄보겠습니다:
+
+1. **성능 모니터링** - Web Vitals 추적
+2. **검색 엔진 최적화** - 구조화된 데이터 추가
+3. **Progressive Web App** - 오프라인 지원
+4. **Analytics** - 사용자 행동 분석
+
+## 마무리
+
+Next.js의 강력한 기능들을 활용하면 복잡한 다국어 블로그도 비교적 간단하게 구축할 수 있습니다. 특히 App Router의 file-based routing과 MDX의 조합은 개발자 경험을 크게 향상시켜줍니다.
+
+궁금한 점이 있으시면 언제든지 댓글로 질문해 주세요!

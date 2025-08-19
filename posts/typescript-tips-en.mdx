@@ -1,0 +1,213 @@
+---
+title: "10 TypeScript Tips for Better Code"
+slug: typescript-tips
+date: 2025-08-15
+desc: Essential TypeScript tips and tricks that will help you write more maintainable and type-safe code. From utility types to advanced patterns.
+thumbnail: /images/typescript-tips.jpg
+category: frontend
+tags: [typescript, javascript, tips, best-practices]
+lang: en
+draft: false
+readingTime: 7
+---
+
+# 10 TypeScript Tips for Better Code
+
+TypeScript has become an essential tool for modern JavaScript development. Here are 10 practical tips that will help you write better, more maintainable TypeScript code.
+
+## 1. Use Utility Types
+
+TypeScript provides many built-in utility types that can save you time:
+
+```typescript
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+}
+
+// Pick only specific properties
+type PublicUser = Pick<User, 'id' | 'name' | 'email'>;
+
+// Omit sensitive properties
+type SafeUser = Omit<User, 'password'>;
+
+// Make all properties optional
+type PartialUser = Partial<User>;
+
+// Make all properties required
+type RequiredUser = Required<Partial<User>>;
+```
+
+## 2. Leverage Union Types
+
+Union types provide excellent type safety for different states:
+
+```typescript
+type LoadingState = 
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: any[] }
+  | { status: 'error'; error: string };
+
+function handleState(state: LoadingState) {
+  switch (state.status) {
+    case 'success':
+      // TypeScript knows `data` exists here
+      console.log(state.data);
+      break;
+    case 'error':
+      // TypeScript knows `error` exists here
+      console.error(state.error);
+      break;
+  }
+}
+```
+
+## 3. Use `satisfies` Operator
+
+The `satisfies` operator helps maintain type safety while preserving literal types:
+
+```typescript
+const config = {
+  apiUrl: 'https://api.example.com',
+  timeout: 5000,
+  retries: 3,
+} satisfies Record<string, string | number>;
+
+// TypeScript knows the exact type of each property
+config.timeout; // number
+config.apiUrl;  // string
+```
+
+## 4. Generic Constraints
+
+Use generic constraints to make your functions more flexible yet type-safe:
+
+```typescript
+interface Identifiable {
+  id: string;
+}
+
+function updateItem<T extends Identifiable>(
+  items: T[],
+  id: string,
+  updates: Partial<T>
+): T[] {
+  return items.map(item => 
+    item.id === id ? { ...item, ...updates } : item
+  );
+}
+```
+
+## 5. Mapped Types
+
+Create types based on existing types:
+
+```typescript
+type ApiResponse<T> = {
+  [K in keyof T]: {
+    data: T[K];
+    loading: boolean;
+    error: string | null;
+  };
+};
+
+interface Endpoints {
+  users: User[];
+  posts: Post[];
+}
+
+type Api = ApiResponse<Endpoints>;
+// Result: { users: { data: User[], loading: boolean, error: string | null }, ... }
+```
+
+## 6. Template Literal Types
+
+Create type-safe string patterns:
+
+```typescript
+type EventName = 'click' | 'hover' | 'focus';
+type ElementId = 'button' | 'input' | 'modal';
+type Handler = `on${Capitalize<EventName>}${Capitalize<ElementId>}`;
+
+// Results in: 'onClickButton' | 'onHoverButton' | 'onFocusButton' | ...
+```
+
+## 7. Const Assertions
+
+Use `as const` to preserve literal types:
+
+```typescript
+const themes = ['light', 'dark', 'auto'] as const;
+type Theme = typeof themes[number]; // 'light' | 'dark' | 'auto'
+
+const config = {
+  theme: 'dark',
+  layout: 'grid',
+} as const;
+// Properties are now readonly and have literal types
+```
+
+## 8. Function Overloads
+
+Provide multiple function signatures for different use cases:
+
+```typescript
+function formatValue(value: string): string;
+function formatValue(value: number): string;
+function formatValue(value: Date): string;
+function formatValue(value: string | number | Date): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return value.toString();
+  return value.toISOString();
+}
+```
+
+## 9. Branded Types
+
+Create distinct types for similar primitives:
+
+```typescript
+type UserId = string & { readonly brand: unique symbol };
+type PostId = string & { readonly brand: unique symbol };
+
+function createUserId(id: string): UserId {
+  return id as UserId;
+}
+
+function getUser(id: UserId) {
+  // This function only accepts UserId, not any string
+}
+```
+
+## 10. Advanced Conditional Types
+
+Use conditional types for complex type logic:
+
+```typescript
+type NonNullable<T> = T extends null | undefined ? never : T;
+
+type FlattenArray<T> = T extends (infer U)[] ? U : T;
+
+type DeepReadonly<T> = {
+  readonly [P in keyof T]: T[P] extends object ? DeepReadonly<T[P]> : T[P];
+};
+```
+
+## Best Practices Summary
+
+1. **Enable strict mode** in `tsconfig.json`
+2. **Use `unknown` instead of `any`** when type is uncertain
+3. **Prefer type assertions over type casting**
+4. **Use discriminated unions** for complex state management
+5. **Leverage the compiler** - let TypeScript catch errors for you
+
+## Conclusion
+
+These TypeScript features will help you write more robust and maintainable code. The key is to embrace TypeScript's type system rather than fighting against it.
+
+Remember: TypeScript is about catching errors at compile time, not runtime. The more precise your types, the fewer bugs you'll encounter in production.
+
+Happy coding!
